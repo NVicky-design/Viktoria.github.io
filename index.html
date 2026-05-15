@@ -1,0 +1,789 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Логические игры | Головоломки | BrainSpark</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0b2b3b 0%, #1a4a5f 100%);
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(255,255,240,0.1);
+            backdrop-filter: blur(2px);
+            border-radius: 60px;
+            padding: 20px 25px 35px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3), inset 0 1px 2px rgba(255,255,255,0.2);
+            transition: all 0.3s;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #FFE6B0, #FFB347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+            letter-spacing: 2px;
+        }
+
+        .sub {
+            color: #d9e6f2;
+            font-size: 1.1rem;
+            border-top: 1px solid #ffcf8a;
+            display: inline-block;
+            padding-top: 8px;
+        }
+
+        .game-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .tab-btn {
+            background: #2c5a6e;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            color: #f0f3f5;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 5px 0 #0e2a34;
+            font-family: inherit;
+        }
+
+            .tab-btn.active {
+                background: #ff9f4a;
+                color: #1e2f3a;
+                box-shadow: 0 5px 0 #b45a1a;
+                transform: translateY(-2px);
+            }
+
+            .tab-btn:hover {
+                background: #ffb46e;
+                transform: translateY(-2px);
+                color: #1e2f3a;
+            }
+
+        .game-panel {
+            background: #fef9e8;
+            border-radius: 48px;
+            padding: 20px 20px 30px;
+            box-shadow: inset 0 0 8px #b9aa7a, 0 15px 25px rgba(0,0,0,0.2);
+            transition: 0.2s;
+        }
+
+        .game-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #2c4b3e;
+            text-align: center;
+            border-bottom: 3px dashed #ffbc6e;
+            display: inline-block;
+            width: auto;
+            margin: 0 auto 20px;
+            padding: 0 20px 8px;
+        }
+
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 450px;
+        }
+
+        /* ---------- СУДОКУ с жирными блоками 3x3 ---------- */
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            background-color: #2d2b26; /* цвет линий */
+            border: 3px solid #2d2b26;
+            width: min(450px, 70vw);
+            aspect-ratio: 1 / 1;
+            margin-bottom: 20px;
+        }
+
+        .sudoku-cell {
+            background: #fff7e8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: #1f3d3a;
+            cursor: pointer;
+            transition: 0.05s linear;
+            font-family: monospace;
+            /* базовые границы (тонкие) */
+            border-right: 1px solid #2d2b26;
+            border-bottom: 1px solid #2d2b26;
+        }
+
+            /* Убираем правую границу у последнего столбца */
+            .sudoku-cell.col-last {
+                border-right: none;
+            }
+            /* Убираем нижнюю границу у последней строки */
+            .sudoku-cell.row-last {
+                border-bottom: none;
+            }
+
+            /* Жирные границы между блоками 3x3 (правые) */
+            .sudoku-cell.thick-right {
+                border-right: 3px solid #2d2b26;
+            }
+            /* Жирные границы между блоками 3x3 (нижние) */
+            .sudoku-cell.thick-bottom {
+                border-bottom: 3px solid #2d2b26;
+            }
+
+            .sudoku-cell.prefilled {
+                color: #2c6e5c;
+                font-weight: 800;
+            }
+
+            .sudoku-cell.selected {
+                background: #ffdd99;
+                box-shadow: inset 0 0 0 2px #f5a623;
+            }
+
+            /* Анимация ошибки: дрожание + красная обводка */
+            .sudoku-cell.error-shake {
+                animation: shake 0.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+                box-shadow: inset 0 0 0 2px #e34234, 0 0 0 2px #e34234;
+                background-color: #ffe0e0;
+            }
+
+        @keyframes shake {
+            0% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-3px);
+            }
+
+            75% {
+                transform: translateX(3px);
+            }
+
+            100% {
+                transform: translateX(0);
+            }
+        }
+
+        /* Пятнашки */
+        .puzzle-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            background: #d9b48b;
+            padding: 12px;
+            border-radius: 28px;
+            width: min(450px, 75vw);
+            aspect-ratio: 1 / 1;
+            margin-bottom: 20px;
+        }
+
+        .puzzle-tile {
+            background: #ffefcf;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4b2e1a;
+            box-shadow: 0 6px 0 #a5713c;
+            cursor: pointer;
+            transition: 0.07s linear;
+        }
+
+            .puzzle-tile.empty {
+                background: #bc8f6b;
+                box-shadow: inset 0 0 0 1px #e7cfa1;
+                cursor: default;
+                color: #7a5a3e;
+            }
+
+        /* Математическая игра */
+        .math-game {
+            background: #f0e5cf;
+            border-radius: 50px;
+            padding: 20px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .math-question {
+            font-size: 2.5rem;
+            font-family: monospace;
+            background: #2d3e40;
+            display: inline-block;
+            padding: 15px 25px;
+            border-radius: 60px;
+            color: #f9e0a0;
+            margin: 15px 0;
+        }
+
+        .math-input {
+            font-size: 1.5rem;
+            padding: 10px 20px;
+            width: 150px;
+            text-align: center;
+            border-radius: 60px;
+            border: none;
+            outline: none;
+            font-weight: bold;
+            margin: 10px;
+        }
+
+        .btn {
+            background: #ff9f4a;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: 0.1s;
+            margin: 5px;
+            font-family: inherit;
+        }
+
+            .btn:active {
+                transform: scale(0.97);
+            }
+
+        .message {
+            margin-top: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2f6b47;
+        }
+
+        .control-bar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .reset-btn {
+            background: #3b2a1f;
+            color: #ffddb0;
+            padding: 8px 25px;
+            border-radius: 40px;
+            font-weight: bold;
+        }
+
+        .status {
+            font-size: 1.1rem;
+            background: #e3d5b5;
+            padding: 5px 15px;
+            border-radius: 30px;
+            display: inline-block;
+        }
+
+        @media (max-width: 600px) {
+            .game-tabs button {
+                padding: 8px 18px;
+                font-size: 0.9rem;
+            }
+
+            .sudoku-cell {
+                font-size: 1.1rem;
+            }
+
+            .puzzle-tile {
+                font-size: 1.3rem;
+            }
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 0.8rem;
+            color: #cae3ec;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="game-header">
+            <h1>⚡ ЛогикУм ⚡</h1>
+            <div class="sub">Логические игры · Головоломки</div>
+        </div>
+
+        <div class="game-tabs">
+            <button class="tab-btn active" data-game="sudoku">🧩 Судоку</button>
+            <button class="tab-btn" data-game="fifteen">🎲 Пятнашки</button>
+            <button class="tab-btn" data-game="mathgame">🧠 Математический вызов</button>
+        </div>
+
+        <div class="game-panel">
+            <div style="text-align: center;"><span class="game-title" id="gameTitle">Судоку классик</span></div>
+            <div class="game-area" id="gameArea">
+                <!-- динамическая загрузка игр -->
+            </div>
+            <div class="control-bar">
+                <button class="btn reset-btn" id="resetGameBtn">⟳ Новая игра</button>
+                <div class="status" id="gameStatus">🎯 В процессе</div>
+            </div>
+        </div>
+        <footer>Кликай по клеткам / плиткам · Логика и смекалка</footer>
+    </div>
+
+    <script>
+        // ---------- Управление активной игрой ----------
+        let currentGame = 'sudoku';
+        let sudokuState = {
+            grid: [],
+            solution: [],
+            selectedRow: -1,
+            selectedCol: -1,
+            prefilledMask: []
+        };
+        let fifteenState = {
+            tiles: [],
+            emptyIndex: 15
+        };
+        let mathGameState = {
+            current: { a: 0, b: 0, operator: '+', answer: 0 },
+            score: 0,
+            questionsAsked: 0,
+            message: ''
+        };
+
+        const gameAreaDiv = document.getElementById('gameArea');
+        const resetBtn = document.getElementById('resetGameBtn');
+        const gameStatusSpan = document.getElementById('gameStatus');
+        const gameTitleSpan = document.getElementById('gameTitle');
+
+        // ---- СУДОКУ ГЕНЕРАЦИЯ ----
+        function generateCompleteSudoku() {
+            let base = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+            let grid = Array(9).fill().map(() => Array(9).fill(0));
+            for (let i = 0; i < 9; i++) grid[0][i] = base[i];
+            for (let row = 1; row < 9; row++) {
+                let shift = [3, 6, 1, 4, 7, 2, 5, 8][row - 1];
+                for (let col = 0; col < 9; col++) {
+                    grid[row][col] = grid[0][(col + shift) % 9];
+                }
+            }
+            let mapping = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+            for (let i = mapping.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [mapping[i], mapping[j]] = [mapping[j], mapping[i]];
+            }
+            for (let r = 0; r < 9; r++)
+                for (let c = 0; c < 9; c++)
+                    grid[r][c] = mapping[grid[r][c] - 1];
+            return grid;
+        }
+
+        function generateSudokuPuzzle(difficulty = 45) {
+            const full = generateCompleteSudoku();
+            const puzzle = full.map(row => [...row]);
+            let cellsToRemove = difficulty;
+            const prefilledMask = Array(9).fill().map(() => Array(9).fill(false));
+            while (cellsToRemove > 0) {
+                let row = Math.floor(Math.random() * 9);
+                let col = Math.floor(Math.random() * 9);
+                if (puzzle[row][col] !== 0) {
+                    puzzle[row][col] = 0;
+                    prefilledMask[row][col] = false;
+                    cellsToRemove--;
+                }
+            }
+            for (let i = 0; i < 9; i++)
+                for (let j = 0; j < 9; j++)
+                    if (puzzle[i][j] !== 0) prefilledMask[i][j] = true;
+            return { puzzle, solution: full, prefilledMask };
+        }
+
+        function initSudoku() {
+            const { puzzle, solution, prefilledMask } = generateSudokuPuzzle(45);
+            sudokuState.grid = puzzle.map(row => [...row]);
+            sudokuState.solution = solution;
+            sudokuState.prefilledMask = prefilledMask;
+            sudokuState.selectedRow = -1;
+            sudokuState.selectedCol = -1;
+            renderSudoku();
+            checkSudokuWin();
+        }
+
+        function animateSudokuError(row, col) {
+            const gridContainer = document.querySelector('.sudoku-grid');
+            if (!gridContainer) return;
+            const cells = gridContainer.children;
+            const index = row * 9 + col;
+            if (cells[index]) {
+                cells[index].classList.add('error-shake');
+                setTimeout(() => {
+                    cells[index].classList.remove('error-shake');
+                }, 350);
+            }
+        }
+
+        // Функция рендеринга судоку с явным выделением зон 3x3 (жирные границы)
+        function renderSudoku() {
+            const container = document.createElement('div');
+            container.className = 'sudoku-grid';
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    const val = sudokuState.grid[i][j];
+                    const isPrefilled = sudokuState.prefilledMask[i][j];
+                    const cell = document.createElement('div');
+                    cell.className = 'sudoku-cell';
+                    if (isPrefilled) cell.classList.add('prefilled');
+                    if (sudokuState.selectedRow === i && sudokuState.selectedCol === j) cell.classList.add('selected');
+                    cell.textContent = val === 0 ? '' : val;
+
+                    // --- выделение блоков 3x3 жирными рамками ---
+                    // правые жирные границы (между блоками, но не у последнего столбца)
+                    if ((j + 1) % 3 === 0 && j !== 8) {
+                        cell.classList.add('thick-right');
+                    }
+                    // нижние жирные границы (между блоками, но не у последней строки)
+                    if ((i + 1) % 3 === 0 && i !== 8) {
+                        cell.classList.add('thick-bottom');
+                    }
+                    // убираем правую границу у последнего столбца
+                    if (j === 8) {
+                        cell.classList.add('col-last');
+                    }
+                    // убираем нижнюю границу у последней строки
+                    if (i === 8) {
+                        cell.classList.add('row-last');
+                    }
+
+                    cell.addEventListener('click', (function (r, c) { return function () { onSudokuCellClick(r, c); }; })(i, j));
+                    container.appendChild(cell);
+                }
+            }
+            gameAreaDiv.innerHTML = '';
+            gameAreaDiv.appendChild(container);
+
+            // цифровая панель
+            const numpad = document.createElement('div');
+            numpad.style.marginTop = '15px';
+            numpad.style.display = 'flex';
+            numpad.style.gap = '8px';
+            numpad.style.flexWrap = 'wrap';
+            numpad.style.justifyContent = 'center';
+            for (let d = 1; d <= 9; d++) {
+                const btn = document.createElement('button');
+                btn.textContent = d;
+                btn.className = 'btn';
+                btn.style.padding = '10px 18px';
+                btn.style.fontSize = '1.3rem';
+                btn.addEventListener('click', () => onSudokuNumberInput(d));
+                numpad.appendChild(btn);
+            }
+            const delBtn = document.createElement('button');
+            delBtn.textContent = '⌫ Удалить';
+            delBtn.className = 'btn';
+            delBtn.style.background = '#c07a5b';
+            delBtn.addEventListener('click', () => onSudokuNumberInput(0));
+            numpad.appendChild(delBtn);
+            gameAreaDiv.appendChild(numpad);
+        }
+
+        function onSudokuCellClick(row, col) {
+            if (sudokuState.prefilledMask[row][col]) return;
+            sudokuState.selectedRow = row;
+            sudokuState.selectedCol = col;
+            renderSudoku();
+        }
+
+        function onSudokuNumberInput(num) {
+            if (sudokuState.selectedRow === -1 || sudokuState.selectedCol === -1) {
+                gameStatusSpan.innerText = '⚠️ Сначала выберите клетку';
+                setTimeout(() => checkSudokuWin(), 800);
+                return;
+            }
+            const r = sudokuState.selectedRow, c = sudokuState.selectedCol;
+            if (sudokuState.prefilledMask[r][c]) return;
+
+            const newValue = num;
+            sudokuState.grid[r][c] = newValue;
+            renderSudoku();
+
+            if (newValue !== 0) {
+                const isCorrect = (newValue === sudokuState.solution[r][c]);
+                if (!isCorrect) {
+                    animateSudokuError(r, c);
+                    gameStatusSpan.innerText = '❌ Неверная цифра! Попробуй ещё.';
+                    setTimeout(() => checkSudokuWin(), 600);
+                } else {
+                    gameStatusSpan.innerText = '✅ Верно! Продолжай решать.';
+                    setTimeout(() => checkSudokuWin(), 400);
+                }
+            } else {
+                gameStatusSpan.innerText = '✏️ Значение удалено';
+                setTimeout(() => checkSudokuWin(), 300);
+            }
+            setTimeout(() => checkSudokuWin(), 100);
+        }
+
+        function checkSudokuWin() {
+            let complete = true;
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    if (sudokuState.grid[i][j] !== sudokuState.solution[i][j]) {
+                        complete = false;
+                        break;
+                    }
+                }
+            }
+            if (complete) {
+                gameStatusSpan.innerText = '🎉 ПОБЕДА! Судоку решено! 🎉';
+            } else {
+                if (!gameStatusSpan.innerText.includes('Неверная') && !gameStatusSpan.innerText.includes('Верно') && !gameStatusSpan.innerText.includes('удалено')) {
+                    gameStatusSpan.innerText = '🧩 Решайте судоку (вводите цифры)';
+                }
+            }
+        }
+
+        function resetSudoku() {
+            initSudoku();
+        }
+
+        // ---- ПЯТНАШКИ ----
+        function initFifteen() {
+            let tiles = Array(16).fill().map((_, i) => i + 1);
+            tiles[15] = 0;
+            do {
+                for (let i = tiles.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+                }
+            } while (!isFifteenSolvable(tiles));
+            fifteenState.tiles = tiles;
+            fifteenState.emptyIndex = tiles.indexOf(0);
+            renderFifteen();
+            checkFifteenWin();
+        }
+
+        function isFifteenSolvable(tiles) {
+            let invCount = 0;
+            for (let i = 0; i < 16; i++) {
+                if (tiles[i] === 0) continue;
+                for (let j = i + 1; j < 16; j++) {
+                    if (tiles[j] !== 0 && tiles[i] > tiles[j]) invCount++;
+                }
+            }
+            const emptyIndex = tiles.indexOf(0);
+            const emptyRow = Math.floor(emptyIndex / 4);
+            return (invCount % 2 === (4 - emptyRow) % 2);
+        }
+
+        function renderFifteen() {
+            const container = document.createElement('div');
+            container.className = 'puzzle-container';
+            for (let i = 0; i < 16; i++) {
+                const val = fifteenState.tiles[i];
+                const tile = document.createElement('div');
+                tile.className = 'puzzle-tile';
+                if (val === 0) {
+                    tile.classList.add('empty');
+                    tile.textContent = '';
+                } else {
+                    tile.textContent = val;
+                }
+                tile.addEventListener('click', (function (idx) { return function () { onTileClick(idx); }; })(i));
+                container.appendChild(tile);
+            }
+            gameAreaDiv.innerHTML = '';
+            gameAreaDiv.appendChild(container);
+        }
+
+        function onTileClick(idx) {
+            const empty = fifteenState.emptyIndex;
+            const rowEmpty = Math.floor(empty / 4);
+            const colEmpty = empty % 4;
+            const rowClicked = Math.floor(idx / 4);
+            const colClicked = idx % 4;
+            if ((Math.abs(rowEmpty - rowClicked) + Math.abs(colEmpty - colClicked)) === 1) {
+                [fifteenState.tiles[empty], fifteenState.tiles[idx]] = [fifteenState.tiles[idx], fifteenState.tiles[empty]];
+                fifteenState.emptyIndex = idx;
+                renderFifteen();
+                checkFifteenWin();
+            }
+        }
+        function checkFifteenWin() {
+            let win = true;
+            for (let i = 0; i < 15; i++) {
+                if (fifteenState.tiles[i] !== i + 1) {
+                    win = false;
+                    break;
+                }
+            }
+            if (win && fifteenState.tiles[15] === 0) {
+                gameStatusSpan.innerText = '🏆 Головоломка решена! Молодец! 🏆';
+            } else {
+                gameStatusSpan.innerText = '🔀 Передвигайте плитки, соберите по порядку';
+            }
+        }
+        function resetFifteen() {
+            initFifteen();
+        }
+
+        // ---- МАТЕМАТИЧЕСКАЯ ИГРА ----
+        function generateMathProblem() {
+            const operators = ['+', '-', '*'];
+            const op = operators[Math.floor(Math.random() * 3)];
+            let a = 0, b = 0, ans = 0;
+            if (op === '+') {
+                a = Math.floor(Math.random() * 50) + 1;
+                b = Math.floor(Math.random() * 50) + 1;
+                ans = a + b;
+            } else if (op === '-') {
+                a = Math.floor(Math.random() * 70) + 20;
+                b = Math.floor(Math.random() * a) + 1;
+                ans = a - b;
+            } else {
+                a = Math.floor(Math.random() * 12) + 2;
+                b = Math.floor(Math.random() * 10) + 1;
+                ans = a * b;
+            }
+            return { a, b, operator: op, answer: ans };
+        }
+
+        function renderMathGame() {
+            const container = document.createElement('div');
+            container.className = 'math-game';
+            const problem = mathGameState.current;
+            const html = `
+                <div style="font-size:1.3rem; font-weight:bold;">🧮 Реши пример:</div>
+                <div class="math-question">${problem.a} ${problem.operator} ${problem.b} = ?</div>
+                <input type="number" id="mathAnswerInput" class="math-input" placeholder="ответ" autocomplete="off">
+                <div><button id="submitMathBtn" class="btn">✅ Проверить</button>
+                <button id="skipMathBtn" class="btn">🎲 Следующий</button></div>
+                <div class="message" id="mathMsg">${mathGameState.message || 'Введи число и нажми проверку'}</div>
+                <div style="margin-top:12px;">⭐ Счёт: ${mathGameState.score} / ${mathGameState.questionsAsked}</div>
+            `;
+            container.innerHTML = html;
+            gameAreaDiv.innerHTML = '';
+            gameAreaDiv.appendChild(container);
+
+            document.getElementById('submitMathBtn').addEventListener('click', () => {
+                const inputEl = document.getElementById('mathAnswerInput');
+                const userVal = parseInt(inputEl.value);
+                if (isNaN(userVal)) {
+                    mathGameState.message = '❌ Введите число!';
+                    renderMathGame();
+                    return;
+                }
+                if (userVal === mathGameState.current.answer) {
+                    mathGameState.score++;
+                    mathGameState.message = '✅ Верно! +1 очко';
+                } else {
+                    mathGameState.message = `❌ Ошибка! Правильно: ${mathGameState.current.answer}`;
+                }
+                mathGameState.questionsAsked++;
+                mathGameState.current = generateMathProblem();
+                renderMathGame();
+            });
+            document.getElementById('skipMathBtn').addEventListener('click', () => {
+                mathGameState.current = generateMathProblem();
+                mathGameState.message = '🔄 Пропущено, новый пример';
+                renderMathGame();
+            });
+            gameStatusSpan.innerText = `🧠 Счёт: ${mathGameState.score} / ${mathGameState.questionsAsked}`;
+        }
+
+        function initMathGame() {
+            mathGameState.current = generateMathProblem();
+            mathGameState.score = 0;
+            mathGameState.questionsAsked = 0;
+            mathGameState.message = 'Начни решать!';
+            renderMathGame();
+        }
+
+        function resetMathGame() {
+            initMathGame();
+        }
+
+        // ----- Общий рендер и сброс -----
+        function renderCurrentGame() {
+            if (currentGame === 'sudoku') {
+                gameTitleSpan.innerText = '🧩 Судоку классик';
+                if (!sudokuState.grid.length) initSudoku();
+                else renderSudoku();
+            } else if (currentGame === 'fifteen') {
+                gameTitleSpan.innerText = '🎲 Пятнашки (4x4)';
+                if (fifteenState.tiles.length === 0) initFifteen();
+                else renderFifteen();
+            } else if (currentGame === 'mathgame') {
+                gameTitleSpan.innerText = '🧠 Математический вызов';
+                renderMathGame();
+            }
+        }
+
+        function resetGame() {
+            if (currentGame === 'sudoku') resetSudoku();
+            else if (currentGame === 'fifteen') resetFifteen();
+            else if (currentGame === 'mathgame') resetMathGame();
+        }
+
+        function setGame(gameId) {
+            currentGame = gameId;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.getAttribute('data-game') === gameId) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            gameStatusSpan.innerText = '🎮 Игра активна';
+            if (currentGame === 'sudoku') {
+                if (!sudokuState.grid.length) initSudoku();
+                else renderSudoku();
+            } else if (currentGame === 'fifteen') {
+                if (fifteenState.tiles.length === 0) initFifteen();
+                else renderFifteen();
+            } else if (currentGame === 'mathgame') {
+                if (mathGameState.current.answer === undefined) initMathGame();
+                else renderMathGame();
+            }
+            renderCurrentGame();
+        }
+
+        resetBtn.addEventListener('click', () => resetGame());
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => setGame(e.target.getAttribute('data-game')));
+        });
+
+        initSudoku();
+        setGame('sudoku');
+    </script>
+</body>
+</html>
